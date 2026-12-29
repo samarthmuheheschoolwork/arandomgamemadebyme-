@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>NIGHTMARE — Enter Your Mind</title>
+<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Inter:wght@300;400;600&display=swap');
+  :root{--blood:#a52a35;--pale:#d9d4cf;--muted:#85817f}
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050506;color:var(--pale);font-family:Inter,Arial,sans-serif}
+  a-scene{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0} a-scene canvas{display:block;width:100%;height:100%;outline:none}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.18) 84%,rgba(0,0,0,.55) 120%);transition:background 1s}
+  #grain{position:fixed;inset:-50%;pointer-events:none;z-index:3;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");animation:grain .2s steps(2) infinite}
+  @keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(2%,-1%)}50%{transform:translate(-1%,2%)}75%{transform:translate(1%,1%)}100%{transform:translate(-2%,-1%)}}
+  #menu,#ending{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(30,25,27,.54),rgba(2,2,3,.94) 72%);padding:24px}
+  .panel{width:min(920px,100%);max-height:92vh;overflow:auto;text-align:center;padding:clamp(20px,4vw,48px);border:1px solid rgba(180,160,150,.2);background:linear-gradient(145deg,rgba(18,17,19,.9),rgba(5,5,7,.92));box-shadow:0 25px 100px #000}
+  .eyebrow{font-size:10px;letter-spacing:.48em;color:#a59b98;text-transform:uppercase}
+  h1{font:500 clamp(42px,8vw,88px)/1 Cinzel,serif;letter-spacing:.12em;margin:18px 0 8px;color:#e5dfd9;text-shadow:0 0 32px rgba(164,40,51,.28)}
+  .subtitle{font:14px Cinzel,serif;letter-spacing:.32em;color:#a83d46;margin:0 0 24px}
+  .intro{max-width:620px;margin:0 auto 26px;color:#a8a2a0;font-size:13px;line-height:1.8}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:24px 0}
+  .card{min-height:132px;text-align:left;padding:16px;border:1px solid #393336;background:linear-gradient(145deg,rgba(36,31,34,.82),rgba(9,9,11,.9));cursor:pointer;transition:.25s;position:relative}
+  .card:hover,.card:focus{border-color:#a8444c;transform:translateY(-3px);background:linear-gradient(145deg,#302326,#100d10);outline:none}
+  .card .num{font:11px Cinzel;color:#9f444b;letter-spacing:.2em}
+  .card h3{font:16px Cinzel;margin:10px 0 7px;color:#e1d8d2}
+  .card p{font-size:10px;line-height:1.5;color:#928b89;margin:0}
+  button{font:11px Inter,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#eee;background:#641f29;border:1px solid #a34850;padding:14px 24px;cursor:pointer;transition:.2s}
+  button:hover{background:#8c2b37;box-shadow:0 0 25px #6c202a66}
+  button:disabled{opacity:.35;cursor:not-allowed}
+  .small{font-size:10px;color:#77716f;line-height:1.7;margin-top:18px}
+  #hud{position:fixed;inset:0;z-index:6;pointer-events:none;display:none}
+  #chapter{position:absolute;top:24px;left:26px;font:12px Cinzel;letter-spacing:.24em;color:#d0c6bf;text-shadow:0 2px 8px #000}
+  #objective{position:absolute;left:26px;bottom:30px;max-width:min(390px,70vw);font-size:12px;line-height:1.6;color:#c4bdb8;text-shadow:0 2px 8px #000}
+  #objective b{display:block;font:10px Cinzel;letter-spacing:.25em;color:#a94a51;margin-bottom:5px}
+  #hint{position:absolute;bottom:30px;right:28px;max-width:260px;text-align:right;font-size:11px;color:#d6cfca;text-shadow:0 2px 8px #000}
+  #prompt{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:.14em;color:#eee;background:rgba(0,0,0,.72);border:1px solid #8f4148;padding:10px 14px;opacity:0;transition:opacity .15s;white-space:nowrap}
+  #crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #ddd;border-radius:50%;transform:translate(-50%,-50%);opacity:.6}
+  #message{position:absolute;top:22%;left:50%;transform:translateX(-50%);font:18px Cinzel;letter-spacing:.15em;color:#e5d8d4;text-align:center;text-shadow:0 0 20px #a22;opacity:0;transition:opacity .4s;max-width:80vw}
+  #blackout{position:fixed;inset:0;z-index:8;background:#000;opacity:0;pointer-events:none;transition:opacity .5s}
+  #ending{display:none}
+  #ending .panel{max-width:560px}
+  #mobile{position:fixed;bottom:16px;right:16px;z-index:7;display:none;pointer-events:auto}
+  @media(max-width:700px){#mobile{display:block}.cards{grid-template-columns:repeat(2,1fr)}#objective{bottom:20px;left:16px}#chapter{top:16px;left:16px}}
+</style>
+</head>
+<body>
+<div id="vignette"></div><div id="grain"></div>
+<div id="menu">
+ <div class="panel">
+  <div class="eyebrow">A psychological horror experience</div>
+  <h1>NIGHTMARE</h1><div class="subtitle">ENTER YOUR MIND</div>
+  <p class="intro">Five doors. Five fears. None of them are waiting for you to feel ready.<br>Choose a nightmare, search its spaces, and find what it asks of you. Some things only move when you stop looking.</p>
+  <div class="cards">
+   <div class="card" tabindex="0" data-night="paralysis"><span class="num">01 / THE STILL ROOM</span><h3>Sleep Paralysis</h3><p>Your body is asleep. Something else is awake.</p></div>
+   <div class="card" tabindex="0" data-night="dark"><span class="num">02 / NO LIGHT</span><h3>Nyctophobia</h3><p>The dark is not empty. It is simply patient.</p></div>
+   <div class="card" tabindex="0" data-night="death"><span class="num">03 / THE LAST HOUR</span><h3>Thanatophobia</h3><p>A house where every clock counts down.</p></div>
+   <div class="card" tabindex="0" data-night="close"><span class="num">04 / BREATHING WALLS</span><h3>Claustrophobia</h3><p>The corridor remembers your shape.</p></div>
+   <div class="card" tabindex="0" data-night="mirror"><span class="num">05 / THE OTHER YOU</span><h3>Mirror Dread</h3><p>Your reflection has stopped following you.</p></div>
+  </div>
+  <button id="start" disabled>Choose a nightmare</button>
+  <div class="small">DESKTOP: WASD move · Mouse look · Aim at a glowing marker, then press E or click · F flashlight · Shift run<br>VR: Enter VR, point a controller laser at a glowing marker, then press trigger or grip. Headphones recommended.</div>
+ </div>
+</div>
+<div id="hud">
+ <div id="chapter">NIGHTMARE / 01</div><div id="crosshair"></div>
+ <div id="objective"><b>YOUR OBJECTIVE</b><span id="objectiveText">Find a way out.</span><div style="margin-top:7px;color:#e4c88d;font-size:10px">GOLD GLOW = QUEST OBJECT · LOOK AT IT + PRESS E</div></div>
+ <div id="hint">FOLLOW THE GLOWING GOLD MARKERS. Look at one and press E to interact. Press F for flashlight.</div><div id="prompt">PRESS E TO INTERACT</div><div id="message"></div>
+</div>
+<div id="blackout"></div>
+<div id="ending"><div class="panel"><div class="eyebrow">SESSION COMPLETE</div><h1 style="font-size:42px">YOU WOKE UP.</h1><p class="intro" id="endingText">But the room feels different now.</p><button id="return">Return to the threshold</button></div></div>
+<div id="mobile"><button id="mobileUse">INTERACT</button></div>
+
+<a-scene id="scene" embedded fog="type: exponential; color: #111014; density: 0.012" renderer="colorManagement:true; physicallyCorrectLights:false; shadows:true; antialias:true" vr-mode-ui="enabled:true" loading-screen="enabled:false" background="color: #030304">
+ <a-assets>
+  <canvas id="plasterTex" width="512" height="512" style="display:none"></canvas>
+  <canvas id="concreteTex" width="512" height="512" style="display:none"></canvas>
+  <canvas id="woodTex" width="512" height="512" style="display:none"></canvas>
+  <canvas id="floorTex" width="512" height="512" style="display:none"></canvas>
+  <a-mixin id="wall" material="color:#171619; roughness:1"></a-mixin>
+  <a-mixin id="floor" material="color:#242124; roughness:1"></a-mixin>
+ </a-assets>
+ <a-entity id="world"></a-entity>
+ <a-entity id="rig" position="0 0 0">
+  <a-entity id="camera" camera look-controls wasd-controls="acceleration:22; fly:false" position="0 1.65 0" raycaster="objects:.interactable; far:7; interval:0" cursor="rayOrigin:entity; fuse:false">
+   <a-entity id="flashlight" light="type:spot; color:#dce5ff; intensity:2.2; angle:34; penumbra:0.55; distance:15; decay:1.5" position="0 0 0" rotation="-90 0 0" visible="false"></a-entity>
+   <a-entity geometry="primitive:ring; radiusInner:0.006; radiusOuter:0.009" material="color:#ddd; shader:flat" position="0 0 -1"></a-entity>
+  </a-entity>
+  <a-entity laser-controls="hand:left" raycaster="objects:.interactable; far:8; interval:0" line="color:#a64a50; opacity:.5"></a-entity>
+  <a-entity laser-controls="hand:right" raycaster="objects:.interactable; far:8; interval:0" line="color:#a64a50; opacity:.5"></a-entity>
+ </a-entity>
+ <a-entity light="type:ambient; color:#d5d8e2; intensity:0.9"></a-entity>
+ <a-entity position="0 8 -8" rotation="-35 25 0" light="type:directional; color:#aeb8cf; intensity:0.8; castShadow:true"></a-entity>
+</a-scene>
+
+<script>
+(() => {
+const $=id=>document.getElementById(id), scene=$('scene'), world=$('world'), rig=$('rig'), camera=$('camera');
+let chosen=null, active=false, objectiveStep=0, interactables=[], keys={}, audioCtx=null, masterGain=null, ambienceTimer=null, eventTimer=null, stepTimer=null, bobTimer=null, startTime=0, flags={};
+const NIGHTMARES={
+ paralysis:{name:'THE STILL ROOM',objective:'Find the bedside key. The door is not where you left it.',hint:'The bedside drawer is slightly open. Look for something that catches the light.',steps:['Find the key in the bedside drawer.','Unlock the bedroom door.','Do not turn away from the figure.'],end:'The paralysis breaks. The room is empty — except for the second indentation in the mattress.'},
+ dark:{name:'NO LIGHT',objective:'Find three emergency fuses and restore the exit light.',hint:'A fuse box is usually near a door. Listen for the electrical hum.',steps:['Find the first fuse near the shelves.','Find the second fuse behind the hanging sheet.','Find the final fuse near the far wall.','Restore power at the fuse box.'],end:'The lights return. For one second, every shadow points toward you.'},
+ death:{name:'THE LAST HOUR',objective:'Stop the clock by finding the missing pendulum.',hint:'The clocks are not synchronized. One of them is telling the truth.',steps:['Inspect the grandfather clock.','Find the pendulum in the study.','Return it to the clock.'],end:'The clock stops. The silence is somehow louder than the ticking.'},
+ close:{name:'BREATHING WALLS',objective:'Find the maintenance lever at the end of the corridor.',hint:'The red emergency lamps mark the route. Keep moving.',steps:['Reach the end of the corridor.','Pull the maintenance lever.','Return to the marked exit.'],end:'The walls retreat. The corridor behind you is impossibly long.'},
+ mirror:{name:'THE OTHER YOU',objective:'Find the three fragments and place them in the mirror.',hint:'The fragments glint when your view passes over them.',steps:['Find the first mirror fragment.','Find the second mirror fragment.','Find the third mirror fragment.','Place the fragments in the standing mirror.'],end:'Your reflection smiles a moment after you stop.'}
+};
+function paintTexture(id,base,noise,lines=false){
+ const c=document.getElementById(id),ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,c.width,c.height);
+ for(let i=0;i<18000;i++){
+   const x=Math.random()*c.width,y=Math.random()*c.height,a=Math.random()*noise;
+   ctx.fillStyle=Math.random()>.5?`rgba(0,0,0,${a})`:`rgba(220,210,200,${a*.35})`;
+   ctx.fillRect(x,y,1+Math.random()*3,1+Math.random()*3);
+ }
+ if(lines){for(let i=0;i<42;i++){let x=Math.random()*512;ctx.strokeStyle='rgba(8,6,5,.18)';ctx.lineWidth=1+Math.random()*3;ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x+12,130,x-14,320,x+Math.random()*10,512);ctx.stroke();}}
+}
+paintTexture('plasterTex','#51494a',.12,true);
+paintTexture('concreteTex','#29282b',.2,true);
+paintTexture('woodTex','#30221e',.22,true);
+paintTexture('floorTex','#292629',.22,true);
+ // Notify the browser that procedural canvas sources have changed.
+ ['plasterTex','concreteTex','woodTex','floorTex'].forEach(id=>{
+   const c=document.getElementById(id);if(c){c.dispatchEvent(new Event('loaded'));c.width=512;}
+ });
+function el(tag,attrs={},parent=world){const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));parent.appendChild(n);return n}
+function box(x,y,z,w,h,d,color='#191719',extra={}){return el('a-box',{position:`${x} ${y} ${z}`,width:w,height:h,depth:d,material:`color:${color}; roughness:1; metalness:.02`,...extra})}
+function plane(x,y,z,w,h,color,rot='0 0 0'){return el('a-plane',{position:`${x} ${y} ${z}`,width:w,height:h,rotation:rot,material:`color:${color}; roughness:1; side:double`})}
+function light(x,y,z,color,intensity,distance=10){return el('a-entity',{position:`${x} ${y} ${z}`,light:`type:point; color:${color}; intensity:${intensity}; distance:${distance}; decay:2; castShadow:true`})}
+function interact(x,y,z,label,action,color='#d9a64b',shape='sphere'){
+ // Large, unmistakable glowing quest marker: floating core, rotating ground ring,
+ // vertical beacon and a readable 3D label. The marker itself is the E/trigger target.
+ const marker=el('a-entity',{position:`${x} ${y} ${z}`});
+ const obj=el('a-sphere',{class:'interactable',position:'0 0 0',radius:.19,material:`color:${color}; emissive:${color}; emissiveIntensity:1.25; roughness:.22; metalness:.12`,animation:'property:scale; from:1 1 1; to:1.18 1.18 1.18; dur:900; dir:alternate; loop:true'},marker);
+ el('a-torus',{position:'0 -.22 0',rotation:'90 0 0',radius:.34,tube:.025,material:`color:${color}; emissive:${color}; emissiveIntensity:.9; transparent:true; opacity:.95`,animation:'property:rotation.z; from:0; to:360; dur:3600; loop:true'},marker);
+ el('a-cylinder',{position:'0 .62 0',radius:.012,height:.85,material:`color:${color}; emissive:${color}; emissiveIntensity:.75; transparent:true; opacity:.55`},marker);
+ el('a-cone',{position:'0 1.12 0',radiusBottom:.09,radiusTop:0,height:.22,material:`color:${color}; emissive:${color}; emissiveIntensity:1.1; transparent:true; opacity:.9`,animation:'property:position.y; from:1.02; to:1.22; dur:850; dir:alternate; loop:true'},marker);
+ const short=label.replace(/^PRESS E TO /,'').replace(/^PRESS E TO /,'');
+ el('a-entity',{position:'0 1.48 0', 'look-at':'[camera]',text:`value: ${short}; align: center; anchor: center; width: 3.4; color: #fff0ce; opacity: 1; shader: msdf; side: double`},marker);
+ obj.dataset.label=label;obj.dataset.action=action;obj.dataset.questLabel=short;
+ interactables.push(obj);return obj;
+}
+function floor(w=12,d=18){
+ el('a-plane',{position:`0 .005 ${-d/2}`,rotation:'-90 0 0',width:w,height:d,material:'src:#floorTex; repeat:2 5; roughness:1; side:double'});
+ for(let i=0;i<28;i++){let x=(Math.random()-.5)*w,z=-Math.random()*d;el('a-sphere',{position:`${x} .012 ${z}`,scale:`${.015+Math.random()*.035} .008 ${.02+Math.random()*.06}`,material:'color:#08090b; roughness:1'},world);}
+}
+function room(w=12,h=6.2,d=18){
+ const mid=-d, full=d*2;
+ el('a-plane',{position:`0 ${h/2} ${-full}`,rotation:'0 180 0',width:w,height:h,material:'src:#concreteTex; repeat:2 1; roughness:1; side:double'});
+ el('a-plane',{position:`${-w/2} ${h/2} ${mid}`,rotation:'0 90 0',width:full,height:h,material:'src:#concreteTex; repeat:3 1; roughness:1; side:double'});
+ el('a-plane',{position:`${w/2} ${h/2} ${mid}`,rotation:'0 -90 0',width:full,height:h,material:'src:#plasterTex; repeat:3 1; roughness:1; side:double'});
+ el('a-plane',{position:`0 ${h} ${mid}`,rotation:'90 0 0',width:w,height:full,material:'src:#concreteTex; repeat:2 4; roughness:1; side:double'});
+ for(const side of [-1,1]){
+   box(side*(w/2-.06),.16,mid,.12,.3,full,'#30292a');
+   box(side*(w/2-.06),h-.12,mid,.12,.22,full,'#282326');
+ }
+ for(let z=-3;z>-full;z-=5.5)box(0,h-.16,z,w,.24,.28,'#211d1e');
+}
+function door(x,z,label='Door'){
+ box(x,1.35,z,1.62,2.85,.16,'#3b302d');
+ box(x,1.35,z-.095,1.38,2.58,.08,'#211a1b');
+ for(const side of [-1,1])for(const y of [.72,1.95])box(x+side*.42,y,z-.15,.48,.72,.045,'#302426');
+ el('a-sphere',{position:`${x+.52} 1.28 ${z-.22}`,radius:.075,material:'color:#a17c4d; metalness:.8; roughness:.25'});
+ el('a-cylinder',{position:`${x+.52} 1.28 ${z-.18}`,radius:.025,height:.12,rotation:'90 0 0',material:'color:#b79b6d; metalness:.8'});
+}
+function figure(x,y,z,scale=1){
+ const f=el('a-entity',{position:`${x} ${y} ${z}`,scale:`${scale} ${scale} ${scale}`});
+ const shadow='color:#030204; roughness:.98; metalness:0';
+ const orb=(pos,sc,rad=.5)=>el('a-sphere',{position:pos,scale:sc,radius:rad,material:shadow},f);
+ // Organic head, shoulders, torso, hips and softly tapered limbs.
+ orb('0 1.72 0','.78 1.02 .78',.25);
+ orb('0 1.12 0','1.55 1.45 .82',.38);
+ orb('0 .62 .015','1.05 .82 .72',.34);
+ orb('-.34 1.28 0','.48 1.5 .52',.26);
+ orb('.34 1.28 0','.48 1.5 .52',.26);
+ orb('-.16 .22 .015','.48 1.45 .52',.23);
+ orb('.16 .22 .015','.48 1.45 .52',.23);
+ orb('-.085 1.75 -.19','.11 .09 .07',.045).setAttribute('material','color:#b51d28; emissive:#b51d28; emissiveIntensity:1.8; shader:standard');
+ orb('.085 1.75 -.19','.11 .09 .07',.045).setAttribute('material','color:#b51d28; emissive:#b51d28; emissiveIntensity:1.8; shader:standard');
+ f.setAttribute('animation__sway','property:rotation.y; from:-8; to:8; dur:3100; dir:alternate; loop:true');
+ f.setAttribute('animation__float','property:position.y; from:'+y+'; to:'+(y+.07)+'; dur:2600; dir:alternate; loop:true');
+ return f;
+}
+function clearWorld(){while(world.firstChild)world.removeChild(world.firstChild);interactables=[];flags={};rig.setAttribute('position','0 0 0');camera.setAttribute('position','0 1.65 0');camera.setAttribute('wasd-controls','acceleration:22; fly:false');}
+function setupBase(){
+ floor(14,36);room(14,6.2,18);light(0,3,-5,'#d8c7b8',2.4,36);
+ for(let i=0;i<8;i++){let x=(i%2?1:-1)*6.7,z=-2-i*4;box(x,2.8,z,.18,5.6,.18,'#09090a');}
+ // Dust motes catch the light; they drift slowly through the room.
+ for(let i=0;i<34;i++){
+   const mote=el('a-sphere',{position:`${(Math.random()-.5)*12} ${.5+Math.random()*4.5} ${-Math.random()*32}`,radius:.012+Math.random()*.018,material:'color:#c5b8a6; opacity:.28; transparent:true; shader:flat'});
+   mote.setAttribute('animation__drift',`property:position; to:${(Math.random()-.5)*12} ${.5+Math.random()*4.5} ${-Math.random()*32}; dur:${7000+Math.random()*9000}; dir:alternate; loop:true`);
+ }
+ // Wall-mounted pipes, old conduit and ceiling-mounted industrial fixtures.
+ for(const side of [-1,1]){
+   el('a-cylinder',{position:`${side*6.72} 2.7 -17`,rotation:'90 0 0',radius:.055,height:32,material:'color:#49413b; metalness:.55; roughness:.7'});
+   for(let z=-4;z>-33;z-=7)box(side*6.66,1.1,z,.05,.08,.5,'#66534a');
+ }
+ for(let z=-4;z>-32;z-=7){
+   el('a-cylinder',{position:`0 5.88 ${z}`,rotation:'90 0 0',radius:.18,height:1.1,material:'color:#393438; metalness:.4'});
+   el('a-sphere',{position:`0 5.7 ${z}`,scale:'1.5 .12 .55',material:'color:#b6a38b; emissive:#6e5540; emissiveIntensity:.35'});
+   light(0,5.45,z,'#d8c5a6',.55,9);
+ }
+}
+function buildParalysis(){
+ setupBase();
+ // Bed frame, softened mattress, rumpled blanket and pillows.
+ el('a-cylinder',{position:'0 .38 -5',radius:1.55,height:.38,rotation:'90 0 0',scale:'1.25 .16 1.9',material:'color:#342b2c; roughness:1'});
+ el('a-box',{position:'0 .66 -5',width:3.35,height:.28,depth:4.55,radius:.12,material:'color:#77706c; roughness:1'});
+ el('a-box',{position:'0 .83 -5.2',width:3.25,height:.12,depth:3.9,material:'color:#493b3e; roughness:1'});
+ el('a-sphere',{position:'-.85 .91 -3.65',scale:'1.15 .18 .48',material:'color:#aaa19a; roughness:1'});
+ el('a-sphere',{position:'.85 .91 -3.65',scale:'1.15 .18 .48',material:'color:#aaa19a; roughness:1'});
+ for(let i=0;i<7;i++)el('a-torus',{position:`${-1.1+i*.36} .91 ${-5.5+Math.sin(i)*.18}`,rotation:'90 0 0',radius:.25,tube:.018,material:'color:#67575a; roughness:1'});box(-1.7,1.35,-6.4,.18,1.5,.18,'#251f20');box(1.7,1.35,-6.4,.18,1.5,.18,'#251f20');
+ box(-2.8,.65,-4,1,.9,.8,'#211b1c');box(-2.8,1.13,-4,.85,.06,.65,'#403335');box(0,2.9,-8,2.4,.8,.15,'#111114');
+ // Practical bedside lamp: a visible warm shade plus a stronger local light.
+ el('a-cylinder',{position:'-2.8 1.55 -4',radius:.16,height:.22,material:'color:#c9b59b; roughness:.8'});
+ el('a-cone',{position:'-2.8 1.82 -4',radiusBottom:.32,radiusTop:.12,height:.35,material:'color:#d6c2a5; emissive:#8d6243; emissiveIntensity:.35; roughness:.7'});
+ light(-2.8,1.8,-4,'#ffd4a1',3.2,14);
+ light(0,3.35,-7,'#b9c5e0',1.4,22);
+ // A real partition wall closes the bedroom. The doorway is cut into this wall,
+ // with the door seated inside its frame instead of floating in the room.
+ box(-3.95,3.1,-16.05,6.1,6.2,.32,'#292426');
+ box(3.95,3.1,-16.05,6.1,6.2,.32,'#292426');
+ box(0,5.45,-16.05,1.8,1.5,.32,'#292426');
+ // Timber door jambs and lintel make the opening visibly architectural.
+ box(-.94,1.5,-15.82,.16,3,.42,'#57433b');
+ box(.94,1.5,-15.82,.16,3,.42,'#57433b');
+ box(0,2.96,-15.82,2,.16,.42,'#57433b');
+ door(0,-15.86,'Bedroom door');
+ figure(0,0,-10,1.2);
+ interact(-2.8,1.4,-4,'PRESS E TO SEARCH DRAWER','key');
+ interact(0,1.1,-15.55,'PRESS E TO UNLOCK DOOR','door');
+}
+function buildDark(){
+ setupBase();$('vignette').style.background='radial-gradient(ellipse at center,rgba(0,0,0,.1),rgba(0,0,0,.96) 55%,#000 100%)';
+ for(let i=0;i<10;i++){let x=Math.sin(i*3)*4,z=-3-i*2.7;box(x,.9,z,.35,1.8,.35,'#0a0a0b');box(x,.9,z-.2,1.2,.12,.12,'#121214');}
+ light(0,3,-4,'#aeb9d0',1.2,22);light(-3,2,-12,'#d04b52',.9,10);light(3,2,-17,'#aeb9d0',.9,12);
+ figure(3,0,-10,.8);figure(-3,0,-17,.7);
+ interact(-4,.8,-5,'PRESS E TO TAKE FUSE 1','fuse1','#b5a35c');interact(3,.8,-11,'PRESS E TO TAKE FUSE 2','fuse2','#b5a35c');interact(-2,.8,-17,'PRESS E TO TAKE FUSE 3','fuse3','#b5a35c');interact(0,1.2,-2,'PRESS E TO RESTORE POWER','power','#a33b43');
+}
+function buildDeath(){
+ setupBase();for(let i=0;i<5;i++){let x=-4+i*2,z=-5-i*2.1;let c=el('a-cylinder',{position:`${x} 2 ${z}`,radius:.65,height:.13,rotation:'90 0 0',material:'color:#3b302d; metalness:.5'});el('a-cylinder',{position:`${x} 2 ${z-.09}`,radius:.52,height:.025,rotation:'90 0 0',material:'color:#a99a83'});for(let a=0;a<12;a++){let an=a*Math.PI/6;el('a-box',{position:`${x+Math.sin(an)*.39} ${2+Math.cos(an)*.39} ${z-.12}`,width:.025,height:.1,depth:.02,rotation:`0 0 ${-a*30}`,material:'color:#312b29'},world)}}
+ box(0,1.5,-16,2.4,3,.5,'#302725');box(0,3.1,-16,2.8,.15,.8,'#4a3830');
+ // Clock glass, bright dial, hands and a brass pendulum make the objective readable.
+ el('a-cylinder',{position:'0 2.45 -15.72',radius:.48,height:.035,rotation:'90 0 0',material:'color:#d5c5a8; emissive:#65533d; emissiveIntensity:.45'});
+ box(0,2.45,-15.66,.035,.42,.025,'#33251e');
+ box(.12,2.57,-15.65,.26,.025,.025,'#33251e');
+ el('a-sphere',{position:'0 1.15 -15.68',radius:.19,material:'color:#b88a4c; metalness:.65; roughness:.3'});light(0,3,-4,'#d9b58a',2.0,24);
+ for(let i=0;i<5;i++) light(-4+i*2,3.15,-5-i*2.1,'#c5a17d',1.1,13);
+ light(0,2.7,-15,'#d8c3a1',2.0,14);
+ door(0,-18);interact(0,1.6,-15.55,'PRESS E TO INSPECT THE CLOCK','clock');interact(3,.6,-8,'PRESS E TO TAKE PENDULUM','pendulum','#b69a61');figure(-3,0,-12,.8);
+}
+function buildClose(){
+ setupBase();for(let i=0;i<9;i++){let z=-2-i*1.8;let width=6.5-i*.34;box(-width/2,2.65,z,.18,5.3,2,'#292426');box(width/2,2.65,z,.18,5.3,2,'#292426');box(0,5.35,z,width,.18,2,'#161518');}
+ for(let i=0;i<8;i++){light(0,4.8,-2-i*2.1,'#d34b53',1.05,10)}
+ door(0,-19);interact(0,1,-17.8,'PRESS E TO PULL MAINTENANCE LEVER','lever','#a13b42');figure(1,0,-12,.8);
+}
+function buildMirror(){
+ setupBase();box(0,1.7,-14,2.8,3.2,.25,'#342a2c');box(0,1.7,-13.83,2.2,2.7,.05,'#07090c');box(-3,1.5,-6,.1,2.5,.1,'#5a4542');box(3,1.5,-9,.1,2.5,.1,'#5a4542');light(0,3,-7,'#d3d7e2',1.5,22);light(-3,2,-5,'#a94a50',.9,10);light(3,2,-12,'#aeb8d0',1.0,12);figure(0,0,-12,.9);
+ interact(-3,.5,-5,'PRESS E TO TAKE MIRROR SHARD 1','shard1','#9ca8b0','sphere');interact(3,.7,-10,'PRESS E TO TAKE MIRROR SHARD 2','shard2','#9ca8b0','sphere');interact(-2,1.3,-16,'PRESS E TO TAKE MIRROR SHARD 3','shard3','#9ca8b0','sphere');interact(0,1.5,-13.6,'PRESS E TO RESTORE THE MIRROR','restore','#9ca8b0');
+}
+function begin(night){
+ $('flashlight').setAttribute('visible', false);
+ chosen=night;active=true;objectiveStep=0;startTime=Date.now();clearWorld();$('vignette').style.background='radial-gradient(ellipse at center,transparent 62%,rgba(0,0,0,.15) 86%,rgba(0,0,0,.48) 120%)';
+ ({paralysis:buildParalysis,dark:buildDark,death:buildDeath,close:buildClose,mirror:buildMirror})[night]();
+ $('menu').style.display='none';$('ending').style.display='none';$('hud').style.display='block';$('chapter').textContent='NIGHTMARE / 0'+(['paralysis','dark','death','close','mirror'].indexOf(night)+1)+' — '+NIGHTMARES[night].name;
+ updateObjective();showMessage('YOU ARE NOT ALONE.',2200);startAudio();scheduleEvents();scene.setAttribute('background','color:#030304');
+}
+function updateObjective(){const data=NIGHTMARES[chosen];$('objectiveText').textContent=data.steps[Math.min(objectiveStep,data.steps.length-1)]||data.objective;$('hint').textContent=data.hint;}
+function showMessage(txt,ms=2200){$('message').textContent=txt;$('message').style.opacity=1;setTimeout(()=>$('message').style.opacity=0,ms)}
+function blackout(fn){$('blackout').style.opacity=1;setTimeout(()=>{fn&&fn();setTimeout(()=>$('blackout').style.opacity=0,250)},550)}
+function finish(){active=false;clearTimeout(eventTimer);stopAudio();$('hud').style.display='none';$('endingText').textContent=NIGHTMARES[chosen].end;$('ending').style.display='flex';}
+function moveFigureNear(){let f=world.querySelector('a-cone');if(f){let parent=f.parentElement;parent.setAttribute('animation__lunge','property:position; to:0 0 -2; dur:500; easing:easeInQuad');}}
+function scare(){
+ if(!active)return;
+ const r=Math.random();
+ if(r<.28){
+   showMessage('...DID YOU HEAR THAT?',1500);playTone(42,.9,.11,'sawtooth');
+   // A nearby sound seems to move from one side of the room to the other.
+   playTone(125,.35,.035,'triangle');
+ } else if(r<.72){
+   const ghost=el('a-entity',{position:'0 -0.25 -2.25',scale:'.04 .04 .04'},camera);
+   const dark='color:#020203; roughness:1';
+   el('a-sphere',{position:'0 0 0',radius:.31,material:dark},ghost);
+   el('a-box',{position:'0 -.62 0',width:.72,height:1.15,depth:.32,material:dark},ghost);
+   el('a-cylinder',{position:'-.48 -.55 0',radius:.075,height:1.1,rotation:'0 0 18',material:dark},ghost);
+   el('a-cylinder',{position:'.48 -.55 0',radius:.075,height:1.1,rotation:'0 0 -18',material:dark},ghost);
+   el('a-sphere',{position:'-.105 .07 -.27',radius:.045,material:'color:#ff2638; emissive:#ff001e; emissiveIntensity:2.5'},ghost);
+   el('a-sphere',{position:'.105 .07 -.27',radius:.045,material:'color:#ff2638; emissive:#ff001e; emissiveIntensity:2.5'},ghost);
+   ghost.setAttribute('animation__rush','property:position; from:0 -0.25 -2.25; to:0 -0.25 -0.48; dur:430; easing:easeInQuad');
+   ghost.setAttribute('animation__grow','property:scale; from:.04 .04 .04; to:1.15 1.15 1.15; dur:430; easing:easeInQuad');
+   $('blackout').style.background='#650b16';$('blackout').style.opacity='.42';
+   setTimeout(()=>{$('blackout').style.opacity='0';},160);
+   playScream();
+   setTimeout(()=>{if(ghost.parentNode)ghost.parentNode.removeChild(ghost);},850);
+   showMessage('GET AWAY FROM ME.',900);
+ } else {
+   // A short, disorienting light failure rather than a permanent black screen.
+   $('vignette').style.opacity='.96';
+   setTimeout(()=>$('vignette').style.opacity='1',260);
+   playTone(62,.55,.1,'sawtooth');
+   setTimeout(()=>playTone(38,.7,.08,'triangle'),180);
+ }
+}
+function playScream(){
+ if(!audioCtx)return;
+ const o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();
+ o.type='sawtooth';o.frequency.setValueAtTime(210,audioCtx.currentTime);
+ o.frequency.exponentialRampToValueAtTime(780,audioCtx.currentTime+.22);
+ o.frequency.exponentialRampToValueAtTime(115,audioCtx.currentTime+.72);
+ f.type='bandpass';f.frequency.value=850;f.Q.value=.7;
+ g.gain.setValueAtTime(.001,audioCtx.currentTime);
+ g.gain.exponentialRampToValueAtTime(.13,audioCtx.currentTime+.08);
+ g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.78);
+ o.connect(f);f.connect(g);g.connect(masterGain);o.start();o.stop(audioCtx.currentTime+.8);
+}
+function scheduleEvents(){clearTimeout(eventTimer);eventTimer=setTimeout(()=>{if(active){scare();scheduleEvents()}},9000+Math.random()*10000)}
+function completeStep(){objectiveStep++;if(objectiveStep>=NIGHTMARES[chosen].steps.length){finish();return}updateObjective();showMessage('SOMETHING HAS CHANGED.',1800);playTone(170,.3,.05)}
+function act(action,obj){
+ if(!active)return;
+ const remove=()=>{if(obj&&obj.parentNode)obj.parentNode.removeChild(obj)};
+ switch(action){
+ case'key':flags.key=true;remove();showMessage('A COLD KEY. IT WAS WARM A MOMENT AGO.');completeStep();break;
+ case'door':if(flags.key){showMessage('THE LOCK TURNS BY ITSELF.');completeStep();}else showMessage('LOCKED. FIND THE KEY.');break;
+ case'fuse1':case'fuse2':case'fuse3':if(!flags[action]){flags[action]=true;remove();showMessage('A FUSE. KEEP IT SAFE.');if(['fuse1','fuse2','fuse3'].every(k=>flags[k])){objectiveStep=3;updateObjective();}}break;
+ case'power':if(flags.fuse1&&flags.fuse2&&flags.fuse3){showMessage('THE LIGHTS COME BACK. SOMETHING IS STILL HERE.');completeStep()}else showMessage('THE BOX IS MISSING THREE FUSES.');break;
+ case'clock':flags.clock=true;showMessage('THE HANDS ARE MOVING BACKWARDS.');completeStep();break;
+ case'pendulum':flags.pendulum=true;remove();showMessage('IT IS HEAVIER THAN IT LOOKS.');completeStep();break;
+ case'lever':flags.lever=true;showMessage('METAL SCREAMS INSIDE THE WALLS.');completeStep();break;
+ case'return':if(flags.lever){completeStep()}else showMessage('THE LEVER IS AT THE END OF THE CORRIDOR.');break;
+ case'shard1':case'shard2':case'shard3':if(!flags[action]){flags[action]=true;remove();showMessage('A PIECE OF THE REFLECTION.');if(['shard1','shard2','shard3'].every(k=>flags[k])){objectiveStep=3;updateObjective()}}break;
+ case'restore':if(flags.shard1&&flags.shard2&&flags.shard3){showMessage('THE REFLECTION BLINKS. YOU DO NOT.');completeStep()}else showMessage('THREE FRAGMENTS ARE MISSING.');break;
+ }
+}
+function getTargetFromRay(ray){
+ if(!ray)return null;
+ const hits=ray.intersections||[];
+ for(const hit of hits){
+   let node=hit.object&&hit.object.el;
+   while(node){
+     if(node.classList&&node.classList.contains('interactable'))return node;
+     node=node.parentElement;
+   }
+ }
+ return null;
+}
+function interactTarget(raySource=camera){
+ const ray=raySource&&raySource.components&&raySource.components.raycaster;
+ const target=getTargetFromRay(ray);
+ if(target&&active){act(target.dataset.action,target);return true}
+ return false;
+}
+function targetPrompt(){
+ const target=getTargetFromRay(camera.components&&camera.components.raycaster);
+ if(target){
+   $('prompt').textContent='[ E ]  '+(target.dataset.label||'INTERACT')+'  ·  CLICK';
+   $('prompt').style.opacity=1;
+ }else $('prompt').style.opacity=0;
+}
+function initAudio(){if(audioCtx)return;audioCtx=new(window.AudioContext||window.webkitAudioContext)();masterGain=audioCtx.createGain();masterGain.gain.value=.22;masterGain.connect(audioCtx.destination)}
+function playTone(freq,dur,gain=.04,type='sine'){if(!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(gain,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(masterGain);o.start();o.stop(audioCtx.currentTime+dur)}
+function startAudio(){initAudio();if(audioCtx.state==='suspended')audioCtx.resume();
+ if(stepTimer)clearInterval(stepTimer);
+ stepTimer=setInterval(()=>{
+   if(!active)return;
+   const moving=keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright;
+   if(moving){playTone(58,.11,.035,'triangle');if(Math.random()<.45)playTone(92,.07,.012,'sine');}
+ },520);let osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sawtooth';osc.frequency.value=chosen==='paralysis'?42:chosen==='dark'?30:chosen==='death'?54:chosen==='close'?36:46;gain.gain.value=.018;osc.connect(gain);gain.connect(masterGain);osc.start();ambienceTimer=setInterval(()=>{if(!active)return;playTone(40+Math.random()*45,.9,.025,'triangle');if(Math.random()<.4)playTone(110+Math.random()*150,.25,.012,'sine')},2300)}
+function stopAudio(){if(ambienceTimer)clearInterval(ambienceTimer);if(stepTimer)clearInterval(stepTimer);ambienceTimer=null;stepTimer=null;if(audioCtx&&masterGain)masterGain.gain.setTargetAtTime(0,audioCtx.currentTime,.15)}
+setInterval(()=>{
+ if(!active)return;
+ const moving=keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright;
+ const base=1.65, t=Date.now()*.012;
+ const y=moving?base+Math.abs(Math.sin(t))*.045:base;
+ const pos=camera.getAttribute('position');camera.setAttribute('position',{x:pos.x,y,z:pos.z});
+},50);
+function keydown(e){keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='f'){$('flashlight').setAttribute('visible', !$('flashlight').getAttribute('visible'));showMessage($('flashlight').getAttribute('visible')?'FLASHLIGHT ON':'FLASHLIGHT OFF',900)}if(e.key.toLowerCase()==='e'){interactTarget()}if(e.key==='Shift')camera.setAttribute('wasd-controls','acceleration:38; fly:false')}
+function keyup(e){keys[e.key.toLowerCase()]=false;if(e.key==='Shift')camera.setAttribute('wasd-controls','acceleration:22; fly:false')}
+$('start').addEventListener('click',()=>{if(chosen)begin(chosen)});
+document.querySelectorAll('.card').forEach(c=>{const select=()=>{chosen=c.dataset.night;document.querySelectorAll('.card').forEach(x=>x.style.borderColor='');c.style.borderColor='#bd5961';$('start').disabled=false;$('start').textContent='Enter '+NIGHTMARES[chosen].name};c.addEventListener('click',select);c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select()}})});
+$('return').addEventListener('click',()=>{$('ending').style.display='none';$('menu').style.display='flex';$('hud').style.display='none';clearWorld();$('vignette').style.background='radial-gradient(ellipse at 50% 45%,rgba(30,25,27,.54),rgba(2,2,3,.94) 72%)';});
+$('mobileUse').addEventListener('click',interactTarget);
+window.addEventListener('keydown',keydown);window.addEventListener('keyup',keyup);
+scene.addEventListener('loaded',()=>{setInterval(()=>{if(active)targetPrompt()},100)});
+scene.addEventListener('enter-vr',()=>showMessage('AIM AT AN OBJECT AND PRESS THE CONTROLLER TRIGGER.',3500));
+ ['left','right'].forEach(hand=>{
+   const controller=scene.querySelector(`[laser-controls="hand: ${hand}"]`);
+   if(controller){
+     controller.addEventListener('triggerdown',()=>interactTarget(controller));
+     // Grip is also accepted so users can use either controller control.
+     controller.addEventListener('gripdown',()=>interactTarget(controller));
+   }
+ });
+ // Desktop: aim with the centre reticle, then click or press E.
+ camera.addEventListener('click',()=>{if(active)interactTarget(camera)});
+ scene.addEventListener('click',e=>{
+   if(!active)return;
+   let node=e.target;
+   while(node&&node!==scene){
+     if(node.classList&&node.classList.contains('interactable')){act(node.dataset.action,node);return}
+     node=node.parentElement;
+   }
+ });
+ scene.addEventListener('raycaster-intersected',()=>{});
+})();
+</script>
+</body>
+</html>
